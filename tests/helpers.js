@@ -21,8 +21,8 @@ export async function prepararBase() {
   });
   await prisma.court.createMany({
     data: [
-      { nombre: 'Fútbol 1', deporte: 'FUTBOL' },
-      { nombre: 'Fútbol 2', deporte: 'FUTBOL' },
+      { nombre: 'Grass A', deporte: 'FUTBOL' },
+      { nombre: 'Grass B', deporte: 'FUTBOL' },
       { nombre: 'Básquet', deporte: 'BASQUET' },
     ],
   });

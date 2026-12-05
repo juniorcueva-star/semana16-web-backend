@@ -22,8 +22,8 @@ const { DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD } = datos.data;
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL }) });
 
 const CANCHAS = [
-  { nombre: 'Fútbol 1', deporte: 'FUTBOL' },
-  { nombre: 'Fútbol 2', deporte: 'FUTBOL' },
+  { nombre: 'Grass A', deporte: 'FUTBOL' },
+  { nombre: 'Grass B', deporte: 'FUTBOL' },
   { nombre: 'Básquet', deporte: 'BASQUET' },
 ];
 

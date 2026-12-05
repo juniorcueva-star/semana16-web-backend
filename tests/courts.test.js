@@ -25,7 +25,7 @@ describe('canchas y disponibilidad', () => {
     assert.equal(res.status, 200);
     assert.deepEqual(
       res.body.canchas.map((c) => c.nombre),
-      ['Fútbol 1', 'Fútbol 2', 'Básquet'],
+      ['Grass A', 'Grass B', 'Básquet'],
     );
   });
 

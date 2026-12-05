@@ -1,6 +1,6 @@
 # Reserva de canchas deportivas - Backend
 
-API REST para reservar 3 canchas sintéticas (Fútbol 1, Fútbol 2 y Básquet).
+API REST para reservar 3 canchas sintéticas (Grass A, Grass B y Básquet).
 El frontend está en [semana16-web-frontend](https://github.com/juniorcueva-star/semana16-web-frontend).
 
 **Tecnologías:** Node.js, Express 5, PostgreSQL (Neon), Prisma 7, zod, JWT, bcrypt, helmet, cors y
@@ -99,14 +99,14 @@ Sin `fecha`, el listado de reservas muestra las de hoy. `desde` y `hasta` son op
 { "nombres": "Luis Soto", "email": "luis@example.com", "password": "..." }
 
 // PUT /api/courts/:id  (al menos un campo)
-{ "nombre": "Fútbol 1", "deporte": "FUTBOL", "activa": false }
+{ "nombre": "Grass A", "deporte": "FUTBOL", "activa": false }
 ```
 
 ### Disponibilidad
 
 ```json
 {
-  "cancha": { "id": 1, "nombre": "Fútbol 1", "deporte": "FUTBOL", "activa": true },
+  "cancha": { "id": 1, "nombre": "Grass A", "deporte": "FUTBOL", "activa": true },
   "fecha": "2026-12-07",
   "bloques": [{ "inicio": "08:00", "fin": "09:00", "estado": "LIBRE" }]
 }
