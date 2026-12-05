@@ -23,10 +23,13 @@ export const incluirDetalle = {
       celular: true,
       carrera: true,
       ciclo: true,
+      foto: { select: { studentId: true } },
     },
   },
   creadoPor: { select: { id: true, nombres: true } },
 };
+
+const aAlumno = ({ foto, ...datos }) => ({ ...datos, tieneFoto: Boolean(foto) });
 
 export const aRespuesta = (r) => ({
   id: r.id,
@@ -39,7 +42,7 @@ export const aRespuesta = (r) => ({
   balonDevueltoEn: r.balonDevueltoEn,
   createdAt: r.createdAt,
   cancha: r.court,
-  alumno: r.student,
+  alumno: aAlumno(r.student),
   registradaPor: r.creadoPor?.nombres ?? 'El alumno',
 });
 

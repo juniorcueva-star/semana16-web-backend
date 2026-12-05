@@ -63,37 +63,63 @@ Las rutas protegidas necesitan la cabecera `Authorization: Bearer <token>`.
 | Método | Ruta | Acceso |
 |--------|------|--------|
 | GET | `/api/health` | público |
+| GET | `/api/careers` | público |
+| POST | `/api/auth/register` | público (solo crea alumnos) |
 | POST | `/api/auth/login` | público |
 | GET | `/api/auth/me` | autenticado |
 | GET | `/api/courts` | público |
 | GET | `/api/courts/:id/availability?fecha=YYYY-MM-DD` | público |
 | PUT | `/api/courts/:id` | ADMIN |
+| GET, POST | `/api/me/reservations` | ALUMNO |
+| PATCH | `/api/me/reservations/:id/cancel` | ALUMNO (solo lo suyo y antes de empezar) |
 | POST | `/api/reservations` | ENCARGADO, ADMIN |
-| GET | `/api/reservations?fecha=&courtId=` | ENCARGADO, ADMIN |
+| GET | `/api/reservations?fecha=&desde=&hasta=&courtId=` | ENCARGADO, ADMIN |
 | PATCH | `/api/reservations/:id/cancel` | ENCARGADO, ADMIN |
-| PATCH | `/api/reservations/:id/return-ball` | ENCARGADO, ADMIN |
+| PATCH | `/api/reservations/:id/ball` | ENCARGADO, ADMIN |
+| POST | `/api/students/search` | ENCARGADO, ADMIN |
+| GET | `/api/students/:id/photo` | ENCARGADO, ADMIN |
 | POST | `/api/users` | ADMIN |
 | GET | `/api/admin/stats?desde=&hasta=` | ADMIN |
 | GET | `/api/admin/report.csv?desde=&hasta=` | ADMIN |
 
-Sin `fecha`, el listado de reservas muestra las de hoy. `desde` y `hasta` son opcionales.
+Sin filtros, el listado de reservas muestra las de hoy. Con `desde` o `hasta` muestra el historial
+(máximo 500).
 
 ### Cuerpos de las peticiones
 
 ```jsonc
-// POST /api/auth/login  ->  { token, usuario }
-{ "email": "admin@example.com", "password": "..." }
-
-// POST /api/reservations
+// POST /api/auth/register  ->  { token, usuario }
 {
-  "courtId": 1,
-  "fecha": "2026-12-07",
-  "horaInicio": 9,
-  "nombres": "Ana María",
-  "apellidos": "Peña Ruiz",
+  "nombres": "Juan Leonor",
+  "apellidos": "Pérez Sigueñas",
   "dni": "01234567",
-  "balonPrestado": true
+  "celular": "987654321",
+  "carrera": "Diseño y Desarrollo de Software",
+  "ciclo": 2,
+  "email": "juan.perez@tecsup.edu.pe",
+  "password": "...",
+  "fotoDni": "data:image/jpeg;base64,..."
 }
+
+// POST /api/auth/login  ->  { token, usuario }
+{ "email": "juan.perez@tecsup.edu.pe", "password": "..." }
+
+// POST /api/me/reservations  (el alumno sale del token)
+{ "courtId": 1, "fecha": "2026-12-07", "inicio": "09:30", "duracion": 90 }
+
+// POST /api/reservations  ("alumno" solo si el DNI no está registrado)
+{
+  "courtId": 1, "fecha": "2026-12-07", "inicio": "09:30", "duracion": 90,
+  "dni": "01234567",
+  "alumno": {
+    "nombres": "Ana", "apellidos": "Peña", "celular": "987654321",
+    "carrera": "Operaciones Mineras", "ciclo": 3
+  }
+}
+
+// PATCH /api/reservations/:id/ball  (uno de los dos; false quita la marca)
+{ "entregado": true }
+{ "devuelto": true }
 
 // POST /api/users  (siempre crea un ENCARGADO)
 { "nombres": "Luis Soto", "email": "luis@example.com", "password": "..." }
@@ -108,7 +134,7 @@ Sin `fecha`, el listado de reservas muestra las de hoy. `desde` y `hasta` son op
 {
   "cancha": { "id": 1, "nombre": "Grass A", "deporte": "FUTBOL", "activa": true },
   "fecha": "2026-12-07",
-  "bloques": [{ "inicio": "08:00", "fin": "09:00", "estado": "LIBRE" }]
+  "bloques": [{ "inicio": "08:00", "fin": "08:30", "estado": "LIBRE" }]
 }
 ```
 
@@ -122,19 +148,36 @@ Responden `{ "error": "...", "detalles": [...] }` con 400 (datos inválidos), 40
 
 ## Reglas
 
-- Bloques de 1 hora, de 08:00 a 12:00 y de 13:00 a 18:00 (hora de Lima). Se definen en
+- Horario de 08:00 a 12:00 y de 13:00 a 18:00 (hora de Lima), en bloques de media hora. Se definen en
   `src/config/horarios.js`.
-- Una cancha no puede tener dos reservas en el mismo bloque, y un alumno solo una por día
-  (índices únicos en la base).
-- No se reservan bloques terminados ni canchas desactivadas.
+- Una reserva dura media hora, 1 hora, hora y media o 2 horas, y no cruza el almuerzo.
+- Un alumno puede tener una reserva por día.
+- En una cancha no puede haber dos turnos seguidos de alumnos de la misma carrera y ciclo.
+- No hay horarios cruzados (restricción en la base de datos).
+- No se reservan medias horas terminadas ni canchas desactivadas.
 - Cancelar no borra: libera el horario.
-- La devolución del balón solo se marca si fue prestado.
+- El balón se marca como entregado (desde el día de la reserva) y luego como devuelto.
+- El correo del alumno es `primernombre.primerapellido@tecsup.edu.pe`.
+- Las carreras y sus ciclos están en `src/config/carreras.js`.
+
+## Cuentas
+
+| Tipo | Cómo se crea |
+|------|--------------|
+| ADMIN | `npm run db:seed` |
+| ENCARGADO | solo el admin, desde su panel |
+| ALUMNO | se registra con DNI, nombres, celular, carrera, ciclo y foto del DNI; o lo anota el encargado |
 
 ## Seguridad
 
 Validación estricta en el servidor, contraseñas con bcrypt, JWT con expiración y roles, límite de
-intentos de login, helmet, CORS restringido, body de máximo 10 KB, errores sin detalles internos y
-logs sin DNI ni contraseñas. Los endpoints públicos no devuelven datos personales.
+intentos de login y registro, helmet, CORS restringido, body de máximo 10 KB (1 MB solo en el
+registro, por la foto), errores sin detalles internos y logs sin DNI ni contraseñas. Los endpoints
+públicos no devuelven datos personales y la foto del DNI solo la ve el personal.
+
+El correo institucional se arma con el nombre, pero **no se verifica que el buzón sea del alumno**
+(haría falta enviar un código). Si dos alumnos tienen el mismo primer nombre y apellido, el segundo
+no puede registrarse y debe atenderlo el encargado.
 
 ## Despliegue en Render
 
@@ -154,13 +197,13 @@ líneas quedan en la pestaña **Logs** de Render.
 prisma/       schema, migraciones y seed
 scripts/      base local y ejecución de pruebas
 src/
-  config/       entorno, cliente Prisma y horarios
+  config/       entorno, cliente Prisma, horarios y carreras
   routes/       rutas de la API
   controllers/  peticion y respuesta
   services/     reglas del negocio
   middlewares/  sesión, roles, validación, límites, registro y errores
   validators/   esquemas zod
-  utils/        fechas, log y errores
+  utils/        fechas, correo institucional, foto, log y errores
   app.js        aplicación Express
   server.js     arranque del servidor
 tests/        pruebas con node:test

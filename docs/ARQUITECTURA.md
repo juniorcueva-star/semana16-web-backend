@@ -30,28 +30,33 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    participant E as Encargado
+    participant U as Alumno o encargado
     participant API as Express
     participant DB as PostgreSQL
-    E->>API: POST /api/reservations (token)
-    API->>API: sesión, rol y validación
-    API->>DB: transacción: alumno + reserva
-    alt horario libre
+    U->>API: POST reserva (token)
+    API->>API: sesión, rol, validación y horario
+    API->>DB: transacción con candado por cancha y día
+    API->>DB: ¿ya reservó hoy? ¿se cruza? ¿vecino de igual carrera y ciclo?
+    alt todo bien
         DB-->>API: guardada
-        API-->>E: 201
-    else índice único violado
-        DB-->>API: error
-        API-->>E: 409
+        API-->>U: 201
+    else alguna regla falla
+        API-->>U: 409 con el motivo
     end
 ```
 
 ## Decisiones
 
 - **Base relacional:** usuarios, canchas, alumnos y reservas están relacionados y la propia base
-  impide horarios duplicados.
+  impide horarios cruzados.
+- **Horas en minutos:** permite turnos de media hora y comparar rangos fácilmente.
+- **Candado por cancha y día:** dos pedidos simultáneos se atienden de uno en uno, así la regla de
+  carrera y ciclo no se puede saltar.
 - **Hora de Lima:** el servidor puede estar en otra zona; la fecha actual se calcula con
   `America/Lima`.
-- **Bloque en curso:** un horario cuenta como pasado cuando termina, así se puede registrar a quien
-  llega a las 15:10 para el bloque de las 15:00.
-- **Alumno identificado por DNI:** si vuelve a reservar, se actualizan sus nombres.
-- **Sesión:** JWT con expiración. En cada petición se confirma que el usuario siga activo.
+- **Media hora en curso:** cuenta como pasada cuando termina, así se puede atender a quien llega
+  justo.
+- **Foto del DNI en la base:** el disco del plan gratuito de Render se borra en cada despliegue. El
+  celular la achica antes de enviarla.
+- **Dos tipos de cuenta:** alumnos y personal en tablas separadas; el rol del token dice dónde buscar.
+- **Sesión:** JWT con expiración. En cada petición se confirma que la cuenta siga existiendo y activa.

@@ -2,9 +2,10 @@
 
 ```mermaid
 erDiagram
-    User ||--o{ Reservation : registra
+    User |o--o{ Reservation : registra
     Court ||--o{ Reservation : tiene
     Student ||--o{ Reservation : hace
+    Student ||--o| StudentPhoto : tiene
 
     User {
         int id PK
@@ -25,16 +26,27 @@ erDiagram
         string dni UK
         string nombres
         string apellidos
+        string celular
+        string carrera
+        int ciclo
+        string email UK "opcional"
+        string passwordHash "opcional"
+    }
+    StudentPhoto {
+        int studentId PK, FK
+        string mime
+        bytes datos
     }
     Reservation {
         int id PK
         int courtId FK
         int studentId FK
-        int creadoPorId FK
+        int creadoPorId FK "vacío si reservó el alumno"
         date fecha
-        int horaInicio
+        int inicioMin "minutos desde medianoche"
+        int finMin
         enum estado "CONFIRMADA o CANCELADA"
-        boolean balonPrestado
+        datetime balonEntregadoEn "opcional"
         datetime balonDevueltoEn "opcional"
         datetime createdAt
     }
@@ -42,13 +54,17 @@ erDiagram
 
 ## Reglas que garantiza la base de datos
 
-Son dos índices únicos parciales (solo cuentan las reservas `CONFIRMADA`), creados con SQL en la
-migración `indices_unicos_parciales`:
+| Regla | Cómo | Impide |
+|-------|------|--------|
+| `Reservation_sin_cruces` | restricción de exclusión (GiST) sobre cancha, fecha y rango de minutos | dos reservas que se solapen |
+| `Reservation_alumno_dia_confirmado_key` | índice único parcial sobre alumno y fecha | dos reservas de un alumno en un día |
+| `Reservation_duracion` | restricción CHECK | reservas de más de 2 horas |
 
-| Índice | Columnas | Impide |
-|--------|----------|--------|
-| `Reservation_bloque_confirmado_key` | courtId, fecha, horaInicio | dos reservas en el mismo horario |
-| `Reservation_alumno_dia_confirmado_key` | studentId, fecha | dos reservas del mismo alumno en un día |
+Las dos primeras solo cuentan las reservas `CONFIRMADA`: cancelar cambia el estado y libera el
+horario, sin borrar nada.
 
-Aunque dos peticiones lleguen a la vez, PostgreSQL solo acepta una y la API responde 409.
-Las reservas no se borran: cancelar cambia el estado y libera el horario.
+La regla de "misma carrera y ciclo no van seguidos" depende de otras filas, así que se revisa en el
+servidor dentro de una transacción con un candado por cancha y día.
+
+Los alumnos y el personal están en tablas separadas. La foto del DNI tiene su propia tabla para no
+cargarla en cada consulta.
