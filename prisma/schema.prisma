@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMIN
+  ENCARGADO
+}
+
+enum Deporte {
+  FUTBOL
+  BASQUET
+}
+
+enum EstadoReserva {
+  CONFIRMADA
+  CANCELADA
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  nombres      String        @db.VarChar(50)
+  email        String        @unique @db.VarChar(254)
+  passwordHash String
+  rol          Rol           @default(ENCARGADO)
+  activo       Boolean       @default(true)
+  reservas     Reservation[]
+}
+
+model Court {
+  id       Int           @id @default(autoincrement())
+  nombre   String        @unique @db.VarChar(50)
+  deporte  Deporte
+  activa   Boolean       @default(true)
+  reservas Reservation[]
+}
+
+model Student {
+  id        Int           @id @default(autoincrement())
+  dni       String        @unique @db.Char(8)
+  nombres   String        @db.VarChar(50)
+  apellidos String        @db.VarChar(50)
+  reservas  Reservation[]
+}
+
+// Ademas de estos indices, la migracion crea dos indices unicos parciales
+// (solo para reservas CONFIRMADA) que Prisma no puede declarar aqui.
+model Reservation {
+  id              Int           @id @default(autoincrement())
+  courtId         Int
+  studentId       Int
+  creadoPorId     Int
+  fecha           DateTime      @db.Date
+  horaInicio      Int
+  estado          EstadoReserva @default(CONFIRMADA)
+  balonPrestado   Boolean       @default(false)
+  balonDevueltoEn DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  court     Court   @relation(fields: [courtId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id])
+  creadoPor User    @relation(fields: [creadoPorId], references: [id])
+
+  @@index([courtId, fecha])
+  @@index([studentId, fecha])
+  @@index([fecha])
+}
