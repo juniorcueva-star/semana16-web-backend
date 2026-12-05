@@ -163,7 +163,7 @@ export async function reservasDelAlumno(studentId) {
     where: { studentId },
     include: incluirDetalle,
     orderBy: [{ fecha: 'desc' }, { inicioMin: 'desc' }],
-    take: 30,
+    take: 500,
   });
   return reservas.map(aRespuesta);
 }

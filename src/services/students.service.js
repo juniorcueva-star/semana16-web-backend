@@ -48,25 +48,34 @@ export async function registrarAlumno({ fotoDni, password, ...datos }) {
   }
 }
 
-// Para el encargado: busca por DNI a quien llega a reservar.
-export async function buscarPorDni(dni) {
-  const alumno = await prisma.student.findUnique({
-    where: { dni },
-    select: {
-      id: true,
-      dni: true,
-      nombres: true,
-      apellidos: true,
-      celular: true,
-      carrera: true,
-      ciclo: true,
-      foto: { select: { studentId: true } },
-    },
-  });
+// Datos de un alumno para él mismo o para el personal (sin la clave ni la imagen).
+const FICHA = {
+  id: true,
+  dni: true,
+  nombres: true,
+  apellidos: true,
+  celular: true,
+  carrera: true,
+  ciclo: true,
+  email: true,
+  foto: { select: { studentId: true } },
+};
+
+async function ficha(where) {
+  const alumno = await prisma.student.findUnique({ where, select: FICHA });
   if (!alumno) return null;
 
   const { foto, ...datos } = alumno;
   return { ...datos, tieneFoto: Boolean(foto) };
+}
+
+// Para el encargado: busca por DNI a quien llega al mostrador.
+export const buscarPorDni = (dni) => ficha({ dni });
+
+export async function obtenerFicha(id) {
+  const alumno = await ficha({ id });
+  if (!alumno) throw new AppError(404, 'Alumno no encontrado');
+  return alumno;
 }
 
 export async function obtenerFoto(studentId) {

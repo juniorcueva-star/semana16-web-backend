@@ -70,7 +70,8 @@ Las rutas protegidas necesitan la cabecera `Authorization: Bearer <token>`.
 | GET | `/api/courts` | público |
 | GET | `/api/courts/:id/availability?fecha=YYYY-MM-DD` | público |
 | PUT | `/api/courts/:id` | ADMIN |
-| GET, POST | `/api/me/reservations` | ALUMNO |
+| GET | `/api/me` y `/api/me/photo` | ALUMNO (sus datos y su foto) |
+| GET, POST | `/api/me/reservations` | ALUMNO (historial y nueva reserva) |
 | PATCH | `/api/me/reservations/:id/cancel` | ALUMNO (solo lo suyo y antes de empezar) |
 | POST | `/api/reservations` | ENCARGADO, ADMIN |
 | GET | `/api/reservations?fecha=&desde=&hasta=&courtId=` | ENCARGADO, ADMIN |
@@ -78,6 +79,7 @@ Las rutas protegidas necesitan la cabecera `Authorization: Bearer <token>`.
 | PATCH | `/api/reservations/:id/ball` | ENCARGADO, ADMIN |
 | POST | `/api/students/search` | ENCARGADO, ADMIN |
 | GET | `/api/students/:id/photo` | ENCARGADO, ADMIN |
+| GET | `/api/students/:id/history` | ENCARGADO, ADMIN |
 | POST | `/api/users` | ADMIN |
 | GET | `/api/admin/stats?desde=&hasta=` | ADMIN |
 | GET | `/api/admin/report.csv?desde=&hasta=` | ADMIN |

@@ -30,13 +30,15 @@ la cuenta del encargado y una foto de prueba (no un DNI real).
 2. **Registro (en el celular):** 3 pasos; elegir carrera y ciclo, subir la foto y ver el correo.
 3. **Reserva del alumno:** cancha, hora verde, duración.
 4. **Reglas:** otro alumno de la misma carrera y ciclo intenta el turno de al lado.
-5. **Encargado, "Hoy":** ver los datos y la foto del DNI; marcar balón entregado y devuelto.
-6. **Alumno sin cuenta:** el encargado reserva escribiendo su DNI.
-7. **Historial:** filtrar por fechas y cancha.
-8. **Privacidad:** sin sesión no aparecen nombres ni DNI.
-9. **Admin:** gráficos, CSV, desactivar una cancha y crear un encargado.
+5. **Cuenta del alumno:** "Mis datos" (con la foto de su DNI) y "Mi historial".
+6. **Encargado, "Buscar DNI":** el alumno llega con su DNI; comparar la foto y marcar el balón
+   entregado y devuelto. También se puede hacer desde "Hoy".
+7. **Alumno sin cuenta:** el encargado reserva escribiendo su DNI.
+8. **Historial:** el de ese alumno y el de cada cancha, con horas usadas y balones sin devolver.
+9. **Privacidad:** sin sesión no aparecen nombres ni DNI.
+10. **Admin:** gráficos, CSV, desactivar una cancha y crear un encargado.
 
-El balón solo se puede entregar desde el día de la reserva: para el paso 5 hace falta una reserva de
+El balón solo se puede entregar desde el día de la reserva: para el paso 6 hace falta una reserva de
 hoy, hecha dentro del horario de atención. Fuera de ese horario el plano se ve en gris.
 
 ## 5. Desafíos reales del desarrollo

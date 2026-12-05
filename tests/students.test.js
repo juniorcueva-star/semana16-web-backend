@@ -179,6 +179,46 @@ describe('cuentas y reservas de alumnos', () => {
     }
   });
 
+  test('el alumno ve sus datos y su foto, y nadie más sin permiso', async () => {
+    const { token } = (await registrar()).body;
+    const { body, texto } = await api.pedir('GET', '/api/me', { token });
+    assert.equal(body.alumno.dni, '70000001');
+    assert.equal(body.alumno.email, 'juan.perez@tecsup.edu.pe');
+    assert.equal(body.alumno.tieneFoto, true);
+    assert.doesNotMatch(texto, /passwordHash|\$2b\$|datos/);
+
+    const mia = await api.pedir('GET', '/api/me/photo', { token });
+    assert.equal(mia.status, 200);
+    assert.equal(mia.headers.get('cache-control'), 'no-store');
+
+    assert.equal((await api.pedir('GET', '/api/me')).status, 401);
+    assert.equal((await api.pedir('GET', '/api/me/photo')).status, 401);
+    const encargado = await api.entrar('encargado@example.com');
+    assert.equal((await api.pedir('GET', '/api/me', { token: encargado })).status, 403);
+  });
+
+  test('el encargado ve los datos y el historial de cada alumno', async () => {
+    const { token, usuario } = (await registrar()).body;
+    const encargado = await api.entrar('encargado@example.com');
+    const primera = (await reservar(token)).body.reserva;
+    await reservar(token, { fecha: '2099-01-06', courtId: 2 });
+    await api.pedir('PATCH', `/api/me/reservations/${primera.id}/cancel`, { token });
+
+    const ruta = `/api/students/${usuario.id}/history`;
+    const res = await api.pedir('GET', ruta, { token: encargado });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.alumno.dni, '70000001');
+    assert.deepEqual(
+      res.body.reservas.map((r) => [r.fecha, r.estado]),
+      [['2099-01-06', 'CONFIRMADA'], [FECHA, 'CANCELADA']],
+    );
+
+    // Un alumno no puede mirar el historial de nadie, ni siquiera por esta ruta.
+    assert.equal((await api.pedir('GET', ruta, { token })).status, 403);
+    assert.equal((await api.pedir('GET', ruta)).status, 401);
+    assert.equal((await api.pedir('GET', '/api/students/999/history', { token: encargado })).status, 404);
+  });
+
   test('el admin no puede crear un encargado con el correo de un alumno', async () => {
     await registrar();
     const admin = await api.entrar('admin@example.com');
