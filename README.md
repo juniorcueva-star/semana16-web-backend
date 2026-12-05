@@ -1,12 +1,13 @@
 # Reserva de canchas deportivas - Backend
 
 API REST para reservar 3 canchas sintéticas (Fútbol 1, Fútbol 2 y Básquet).
-El frontend va en [semana16-web-frontend](https://github.com/juniorcueva-star/semana16-web-frontend).
+El frontend está en [semana16-web-frontend](https://github.com/juniorcueva-star/semana16-web-frontend).
 
 **Tecnologías:** Node.js, Express 5, PostgreSQL (Neon), Prisma 7, zod, JWT, bcrypt, helmet, cors y
 express-rate-limit.
 
-Documentación: [diagrama entidad relación](docs/ER.md) y [arquitectura](docs/ARQUITECTURA.md).
+Documentación: [diagrama entidad relación](docs/ER.md), [arquitectura](docs/ARQUITECTURA.md) y
+[guía de exposición](docs/EXPOSICION.md).
 
 ## Instalación
 

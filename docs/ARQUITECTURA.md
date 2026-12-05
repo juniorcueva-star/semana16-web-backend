@@ -7,7 +7,8 @@ flowchart LR
     C -->|Prisma| D[(PostgreSQL<br/>Neon)]
 ```
 
-El frontend (Next.js) está en su propio repositorio y es la siguiente etapa del proyecto.
+El frontend (Next.js) está en [su propio repositorio](https://github.com/juniorcueva-star/semana16-web-frontend).
+El navegador solo habla con Next, y Next llama a Express guardando el token en una cookie `httpOnly`.
 
 ## Capas del backend
 
