@@ -7,7 +7,10 @@ services:
     buildCommand: npm ci --omit=dev && npm run db:migrate && npm run db:seed
     startCommand: npm start
     healthCheckPath: /api/health
+    region: oregon
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
