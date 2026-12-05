@@ -9,7 +9,7 @@ export function manejarErrores(err, req, res, next) {
   if (res.headersSent) return next(err);
 
   if (err instanceof AppError) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, detalles: err.detalles });
   }
 
   // Errores al leer el body (los genera express.json)
