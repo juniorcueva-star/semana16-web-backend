@@ -1,0 +1,24 @@
+# Blueprint de Render. Las variables con "sync: false" se completan en el panel de Render.
+services:
+  - type: web
+    name: canchas-backend
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev && npm run db:migrate && npm run db:seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
