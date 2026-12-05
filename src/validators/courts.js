@@ -3,7 +3,13 @@ import { fecha } from './comunes.js';
 
 export const editarCancha = z
   .strictObject({
-    nombre: z.string().trim().min(2).max(50).optional(),
+    nombre: z
+      .string()
+      .trim()
+      .min(2)
+      .max(50)
+      .regex(/^[\p{L}\p{N} .'-]+$/u, 'El nombre tiene caracteres no permitidos')
+      .optional(),
     deporte: z.enum(['FUTBOL', 'BASQUET']).optional(),
     activa: z.boolean().optional(),
   })
