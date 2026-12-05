@@ -41,7 +41,7 @@ export async function crearReserva(datos, creadoPorId) {
   if (!cancha.activa) throw new AppError(409, 'La cancha esta desactivada');
 
   try {
-    const reserva = await prisma.$transaction(async (tx) => {
+    const { id } = await prisma.$transaction(async (tx) => {
       // El DNI identifica al alumno; si ya existe, se guardan sus nombres mas recientes.
       const alumno = await tx.student.upsert({
         where: { dni },
@@ -59,9 +59,12 @@ export async function crearReserva(datos, creadoPorId) {
       // que funciona aunque lleguen dos peticiones al mismo tiempo.
       return tx.reservation.create({
         data: { courtId, studentId: alumno.id, creadoPorId, fecha, horaInicio, balonPrestado },
-        include: incluirDetalle,
+        select: { id: true },
       });
     });
+
+    // Las relaciones se leen fuera de la transaccion (dentro, pg lanza consultas en paralelo).
+    const reserva = await prisma.reservation.findUnique({ where: { id }, include: incluirDetalle });
     return aRespuesta(reserva);
   } catch (error) {
     if (!esDuplicado(error)) throw error;
