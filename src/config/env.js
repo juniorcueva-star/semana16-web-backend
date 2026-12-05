@@ -11,6 +11,7 @@ const esquema = z.object({
     .transform((url) => new URL(url).origin),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
+  LOG_DIR: z.string().min(1).default('logs'),
   JWT_EXPIRES_IN: z
     .string()
     .regex(/^\d+[smhd]$/, 'Usa un numero seguido de s, m, h o d. Ejemplo: 8h')

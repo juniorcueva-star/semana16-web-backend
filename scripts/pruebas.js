@@ -22,6 +22,7 @@ const entorno = {
   JWT_SECRET: 'secreto-solo-para-pruebas-0123456789abcdef',
   JWT_EXPIRES_IN: '1h',
   FRONTEND_URL: 'http://localhost:3000',
+  LOG_DIR: join(carpeta, 'logs'),
 };
 
 const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');

@@ -1,4 +1,5 @@
 import { AppError } from '../utils/AppError.js';
+import { logger } from '../utils/logger.js';
 
 export function rutaNoEncontrada(req, res, next) {
   next(new AppError(404, 'Ruta no encontrada'));
@@ -25,6 +26,6 @@ export function manejarErrores(err, req, res, next) {
 
   // Nunca se devuelven detalles internos; solo se registra el tipo de error
   // (el mensaje o el body podrian contener datos personales).
-  console.error(`Error no controlado en ${req.method} ${req.path}: ${err.name}`);
+  logger.error(`Error no controlado: ${err.name} ${err.code ?? ''}`);
   res.status(500).json({ error: 'Error interno del servidor' });
 }
