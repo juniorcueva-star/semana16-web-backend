@@ -24,7 +24,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 ## 4. Guion de la demo (unos 7 minutos)
 
 Antes: abrir la API y la web unos minutos antes (el plan gratuito de Render se duerme), tener creada
-la cuenta del encargado y una foto de prueba (no un DNI real).
+la cuenta del encargado y una foto de prueba (no un DNI real). Ese mismo día ejecutar
+`npm run db:demo` para tener historial y reservas de hoy (ver el README).
 
 1. **Portada y plano:** tocar una cancha y ver sus horarios.
 2. **Registro (en el celular):** 3 pasos; elegir carrera y ciclo, subir la foto y ver el correo.
@@ -36,7 +37,8 @@ la cuenta del encargado y una foto de prueba (no un DNI real).
 7. **Alumno sin cuenta:** el encargado reserva escribiendo su DNI.
 8. **Historial:** el de ese alumno y el de cada cancha, con horas usadas y balones sin devolver.
 9. **Privacidad:** sin sesión no aparecen nombres ni DNI.
-10. **Admin:** gráficos, CSV, desactivar una cancha y crear un encargado.
+10. **Admin:** lista de reservas de cada cancha por fecha con su estado (completada, en proceso, aún no
+    empieza o cancelada), descarga en Excel, gráficos, desactivar una cancha y crear un encargado.
 
 El balón solo se puede entregar desde el día de la reserva: para el paso 6 hace falta una reserva de
 hoy, hecha dentro del horario de atención. Fuera de ese horario el plano se ve en gris.

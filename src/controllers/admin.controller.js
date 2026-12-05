@@ -7,6 +7,17 @@ export async function estadisticas(req, res) {
   res.json(await servicio.estadisticas(req.datos.query));
 }
 
+export async function excel(req, res) {
+  const libro = await servicio.libroExcel(req.datos.query);
+  res
+    .set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': 'attachment; filename="reservas-por-cancha.xlsx"',
+      'Cache-Control': 'no-store',
+    })
+    .send(libro);
+}
+
 export async function reporte(req, res) {
   res.set({
     'Content-Type': 'text/csv; charset=utf-8',

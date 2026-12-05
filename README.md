@@ -43,6 +43,7 @@ Comprobar: http://localhost:4000/api/health
 | `npm run db:local` | PostgreSQL local para desarrollo |
 | `npm run db:migrate` | aplica las migraciones |
 | `npm run db:seed` | crea el admin y las 3 canchas (se puede repetir) |
+| `npm run db:demo` | agrega alumnos y reservas de ejemplo para exponer (ver abajo) |
 
 ## Variables de entorno
 
@@ -55,6 +56,16 @@ Comprobar: http://localhost:4000/api/health
 | `PORT` | puerto (por defecto 4000) |
 | `LOG_DIR` | carpeta del log (por defecto `logs`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | administrador inicial que crea el seed |
+| `DEMO_PASSWORD` | solo para `db:demo`: clave de los alumnos de ejemplo |
+
+## Datos de ejemplo
+
+La web no permite reservar en el pasado. Para que la demo muestre un historial, `npm run db:demo`
+escribe en la base 12 alumnos inventados y sus reservas de los últimos 10 días, de hoy y de los dos
+días siguientes. Necesita `db:seed` antes y `DEMO_PASSWORD` en `.env`. Solo agrega, nunca borra, y
+conviene repetirlo el día de la exposición para que haya reservas de ese día. Los alumnos de ejemplo
+ingresan con `nombre.apellido@tecsup.edu.pe` (por ejemplo `camila.soto@tecsup.edu.pe`). No lo uses en
+una base con datos reales.
 
 ## API
 
@@ -83,6 +94,10 @@ Las rutas protegidas necesitan la cabecera `Authorization: Bearer <token>`.
 | POST | `/api/users` | ADMIN |
 | GET | `/api/admin/stats?desde=&hasta=` | ADMIN |
 | GET | `/api/admin/report.csv?desde=&hasta=` | ADMIN |
+| GET | `/api/admin/report.xlsx?desde=&hasta=` | ADMIN |
+
+El reporte `.xlsx` trae una hoja de resumen y una hoja por cancha, ordenada por fecha y hora. El
+`.csv` usa `;` como separador para que Excel en español lo abra en columnas.
 
 Sin filtros, el listado de reservas muestra las de hoy. Con `desde` o `hasta` muestra el historial
 (máximo 500).
@@ -197,7 +212,7 @@ líneas quedan en la pestaña **Logs** de Render.
 
 ```
 prisma/       schema, migraciones y seed
-scripts/      base local y ejecución de pruebas
+scripts/      base local, datos de ejemplo y ejecución de pruebas
 src/
   config/       entorno, cliente Prisma, horarios y carreras
   routes/       rutas de la API
@@ -205,7 +220,7 @@ src/
   services/     reglas del negocio
   middlewares/  sesión, roles, validación, límites, registro y errores
   validators/   esquemas zod
-  utils/        fechas, correo institucional, foto, log y errores
+  utils/        fechas, correo institucional, foto, Excel, log y errores
   app.js        aplicación Express
   server.js     arranque del servidor
 tests/        pruebas con node:test

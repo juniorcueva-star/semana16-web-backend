@@ -56,6 +56,7 @@ export async function iniciarApi() {
   }
 
   return {
+    url,
     pedir,
     entrar,
     async cerrar() {

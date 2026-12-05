@@ -22,6 +22,14 @@ export function yaPaso(fecha, fin, ahora = ahoraEnLima()) {
   return fin <= ahora.minutos;
 }
 
+// En qué momento está una reserva (mismas palabras que se ven en la web).
+export function situacion({ estado, fecha, inicio, fin }, ahora = ahoraEnLima()) {
+  if (estado === 'CANCELADA') return 'Cancelada';
+  if (yaPaso(fecha, fin, ahora)) return 'Completada';
+  if (fecha === ahora.fecha && inicio <= ahora.minutos) return 'En proceso';
+  return 'Aún no empieza';
+}
+
 // La columna "fecha" es DATE: Prisma la maneja como medianoche UTC.
 export const aFechaDb = (fecha) => new Date(`${fecha}T00:00:00.000Z`);
 export const deFechaDb = (valor) => valor.toISOString().slice(0, 10);

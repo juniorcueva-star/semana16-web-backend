@@ -1,10 +1,26 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { after, before, describe, test } from 'node:test';
 import { celda, filasCsv } from '../src/services/admin.service.js';
 import { alumnoNuevo, iniciarApi, prepararBase } from './helpers.js';
+import { situacion } from '../src/utils/fechas.js';
 import { prisma } from '../src/config/prisma.js';
+
+// Lee los archivos de un ZIP (como el .xlsx) para revisar su contenido.
+function descomprimir(zip) {
+  const partes = {};
+  let i = 0;
+  while (zip.readUInt32LE(i) === 0x04034b50) {
+    const largo = zip.readUInt32LE(i + 18);
+    const nombre = zip.readUInt16LE(i + 26);
+    const inicio = i + 30 + nombre;
+    partes[zip.toString('utf8', i + 30, inicio)] = inflateRawSync(zip.subarray(inicio, inicio + largo)).toString();
+    i = inicio + largo;
+  }
+  return partes;
+}
 
 describe('estadísticas, CSV y logs', () => {
   let api;
@@ -41,7 +57,7 @@ describe('estadísticas, CSV y logs', () => {
   after(() => api.cerrar());
 
   test('solo el admin ve estadísticas y reporte', async () => {
-    for (const ruta of ['/api/admin/stats', '/api/admin/report.csv']) {
+    for (const ruta of ['/api/admin/stats', '/api/admin/report.csv', '/api/admin/report.xlsx']) {
       assert.equal((await api.pedir('GET', ruta)).status, 401);
       assert.equal((await api.pedir('GET', ruta, { token: encargado })).status, 403);
     }
@@ -74,8 +90,35 @@ describe('estadísticas, CSV y logs', () => {
 
     const lineas = res.texto.trim().split('\r\n');
     assert.equal(lineas.length, 4);
-    assert.match(lineas[0], /"dni","nombres","apellidos"/);
-    assert.match(lineas[1], /"87654321","José","Muñoz","987654321","Diseño y Desarrollo de Software","1","60"/);
+    assert.match(lineas[0], /"dni";"nombres";"apellidos"/);
+    assert.match(lineas[1], /"87654321";"José";"Muñoz";"987654321";"Diseño y Desarrollo de Software";"1";"60"/);
+  });
+
+  test('descarga el Excel con una hoja por cancha', async () => {
+    const res = await fetch(`${api.url}/api/admin/report.xlsx`, {
+      headers: { Authorization: `Bearer ${admin}` },
+    });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /spreadsheetml/);
+
+    const partes = descomprimir(Buffer.from(await res.arrayBuffer()));
+    assert.match(partes['xl/workbook.xml'], /name="Resumen".*name="Grass A".*name="Grass B".*name="Básquet"/);
+    assert.match(partes['xl/worksheets/sheet2.xml'], /José Muñoz/);
+    assert.match(partes['xl/worksheets/sheet2.xml'], />87654321</);
+    assert.match(partes['xl/worksheets/sheet2.xml'], />Cancelada</);
+    assert.match(partes['xl/worksheets/sheet2.xml'], />Aún no empieza</);
+  });
+
+  test('sabe en qué momento está cada reserva', () => {
+    const ahora = { fecha: '2026-12-05', minutos: 600 };
+    const de = (fecha, inicio, fin, estado = 'CONFIRMADA') =>
+      situacion({ estado, fecha, inicio, fin }, ahora);
+    assert.equal(de('2026-12-05', 570, 630), 'En proceso');
+    assert.equal(de('2026-12-05', 540, 600), 'Completada');
+    assert.equal(de('2026-12-05', 630, 660), 'Aún no empieza');
+    assert.equal(de('2026-12-04', 900, 960), 'Completada');
+    assert.equal(de('2026-12-06', 480, 540), 'Aún no empieza');
+    assert.equal(de('2026-12-06', 480, 540, 'CANCELADA'), 'Cancelada');
   });
 
   test('el CSV recorre todos los lotes y neutraliza fórmulas', async () => {
