@@ -39,31 +39,47 @@ model Court {
   reservas Reservation[]
 }
 
+// Alumno. Si tiene passwordHash puede iniciar sesión; si lo anotó el encargado, no.
 model Student {
-  id        Int           @id @default(autoincrement())
-  dni       String        @unique @db.Char(8)
-  nombres   String        @db.VarChar(50)
-  apellidos String        @db.VarChar(50)
-  reservas  Reservation[]
+  id           Int           @id @default(autoincrement())
+  dni          String        @unique @db.Char(8)
+  nombres      String        @db.VarChar(50)
+  apellidos    String        @db.VarChar(50)
+  celular      String?       @db.VarChar(9)
+  carrera      String?       @db.VarChar(100)
+  ciclo        Int?
+  email        String?       @unique @db.VarChar(254)
+  passwordHash String?
+  foto         StudentPhoto?
+  reservas     Reservation[]
 }
 
-// Ademas de estos indices, la migracion crea dos indices unicos parciales
-// (solo para reservas CONFIRMADA) que Prisma no puede declarar aqui.
+// La foto del DNI va aparte para no cargarla en cada consulta.
+model StudentPhoto {
+  studentId Int     @id
+  mime      String  @db.VarChar(20)
+  datos     Bytes
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+// La migración agrega reglas que Prisma no puede declarar aquí: sin horarios cruzados,
+// máximo 2 horas y un solo turno confirmado por alumno al día.
 model Reservation {
-  id              Int           @id @default(autoincrement())
-  courtId         Int
-  studentId       Int
-  creadoPorId     Int
-  fecha           DateTime      @db.Date
-  horaInicio      Int
-  estado          EstadoReserva @default(CONFIRMADA)
-  balonPrestado   Boolean       @default(false)
-  balonDevueltoEn DateTime?     @db.Timestamptz(3)
-  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  id               Int           @id @default(autoincrement())
+  courtId          Int
+  studentId        Int
+  creadoPorId      Int? // vacío cuando reservó el propio alumno
+  fecha            DateTime      @db.Date
+  inicioMin        Int // minutos desde medianoche: 08:30 = 510
+  finMin           Int
+  estado           EstadoReserva @default(CONFIRMADA)
+  balonEntregadoEn DateTime?     @db.Timestamptz(3)
+  balonDevueltoEn  DateTime?     @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
 
   court     Court   @relation(fields: [courtId], references: [id])
   student   Student @relation(fields: [studentId], references: [id])
-  creadoPor User    @relation(fields: [creadoPorId], references: [id])
+  creadoPor User?   @relation(fields: [creadoPorId], references: [id])
 
   @@index([courtId, fecha])
   @@index([studentId, fecha])

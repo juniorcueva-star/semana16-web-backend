@@ -64,3 +64,16 @@ export async function iniciarApi() {
     },
   };
 }
+
+export const SOFTWARE = 'Diseño y Desarrollo de Software';
+export const MINAS = 'Operaciones Mineras';
+
+// Datos de un alumno que el encargado anota en el mostrador.
+export const alumnoNuevo = (cambios = {}) => ({
+  nombres: 'Ana María',
+  apellidos: "Peña D'Angelo",
+  celular: '987654321',
+  carrera: SOFTWARE,
+  ciclo: 3,
+  ...cambios,
+});

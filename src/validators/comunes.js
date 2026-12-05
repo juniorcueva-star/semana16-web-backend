@@ -51,3 +51,9 @@ export const idTexto = z
 export const paramsId = z.strictObject({ id: idTexto });
 
 export const sinCampos = z.strictObject({});
+
+
+export const celular = z.string().regex(/^9\d{8}$/, 'El celular tiene 9 dígitos y empieza con 9');
+
+// Hora "HH:MM" en punto o y media.
+export const hora = z.string().regex(/^([01]\d|2[0-3]):(00|30)$/, 'La hora debe ser en punto o y media');

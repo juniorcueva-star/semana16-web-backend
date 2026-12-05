@@ -1,23 +1,28 @@
-// Unico lugar donde se definen los horarios de atencion.
+// Único lugar donde se definen los horarios. Las horas van en minutos desde medianoche.
 export const HORARIOS = Object.freeze({
   zonaHoraria: 'America/Lima',
-  manana: { inicio: 8, fin: 12 },
-  almuerzo: { inicio: 12, fin: 13 },
-  tarde: { inicio: 13, fin: 18 },
+  manana: { inicio: 8 * 60, fin: 12 * 60 },
+  almuerzo: { inicio: 12 * 60, fin: 13 * 60 },
+  tarde: { inicio: 13 * 60, fin: 18 * 60 },
 });
 
-const rango = (inicio, fin) => Array.from({ length: fin - inicio }, (_, i) => inicio + i);
+// La cancha se reparte en bloques de media hora.
+export const PASO = 30;
 
-// Horas en las que puede empezar una reserva de 1 hora.
-export const HORAS_VALIDAS = Object.freeze([
-  ...rango(HORARIOS.manana.inicio, HORARIOS.manana.fin),
-  ...rango(HORARIOS.tarde.inicio, HORARIOS.tarde.fin),
-]);
+// Cuánto puede durar una reserva (máximo 2 horas).
+export const DURACIONES = Object.freeze([30, 60, 90, 120]);
 
-// Todos los bloques del dia, incluido el almuerzo (cerrado).
+const rango = (inicio, fin) =>
+  Array.from({ length: (fin - inicio) / PASO }, (_, i) => inicio + i * PASO);
+
+// Todos los bloques del día; el almuerzo aparece cerrado.
 export const BLOQUES_DEL_DIA = Object.freeze(
-  rango(HORARIOS.manana.inicio, HORARIOS.tarde.fin).map((hora) => ({
-    hora,
-    almuerzo: hora >= HORARIOS.almuerzo.inicio && hora < HORARIOS.almuerzo.fin,
+  rango(HORARIOS.manana.inicio, HORARIOS.tarde.fin).map((inicio) => ({
+    inicio,
+    almuerzo: inicio >= HORARIOS.almuerzo.inicio && inicio < HORARIOS.almuerzo.fin,
   })),
 );
+
+// Una reserva debe caber entera en la mañana o en la tarde.
+export const dentroDeUnTurno = (inicio, fin) =>
+  [HORARIOS.manana, HORARIOS.tarde].some((t) => inicio >= t.inicio && fin <= t.fin);

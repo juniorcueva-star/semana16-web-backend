@@ -3,18 +3,16 @@ import * as controlador from '../controllers/reservations.controller.js';
 import { personal } from '../middlewares/auth.js';
 import { validar } from '../middlewares/validar.js';
 import { paramsId, sinCampos } from '../validators/comunes.js';
-import { consultaReservas, crearReserva } from '../validators/reservations.js';
+import { balon, consultaReservas, reservaPorPersonal } from '../validators/reservations.js';
 
 const router = Router();
 
-// Todo requiere sesion de ENCARGADO o ADMIN: aqui hay datos personales.
+// Todo requiere sesión de ENCARGADO o ADMIN: aquí hay datos personales.
 router.use(personal);
 
-router.post('/', validar({ body: crearReserva }), controlador.crear);
+router.post('/', validar({ body: reservaPorPersonal }), controlador.crear);
 router.get('/', validar({ query: consultaReservas }), controlador.listar);
-
-const porId = validar({ params: paramsId, body: sinCampos });
-router.patch('/:id/cancel', porId, controlador.cancelar);
-router.patch('/:id/return-ball', porId, controlador.devolverBalon);
+router.patch('/:id/cancel', validar({ params: paramsId, body: sinCampos }), controlador.cancelar);
+router.patch('/:id/ball', validar({ params: paramsId, body: balon }), controlador.balon);
 
 export default router;

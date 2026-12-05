@@ -1,8 +1,8 @@
-import { BLOQUES_DEL_DIA } from '../config/horarios.js';
+import { BLOQUES_DEL_DIA, PASO } from '../config/horarios.js';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { esDuplicado } from '../utils/erroresDb.js';
-import { aFechaDb, ahoraEnLima, aTextoHora, bloquePasado } from '../utils/fechas.js';
+import { aFechaDb, ahoraEnLima, aTextoHora, yaPaso } from '../utils/fechas.js';
 
 export const listarCanchas = () => prisma.court.findMany({ orderBy: { id: 'asc' } });
 
@@ -24,18 +24,18 @@ export async function disponibilidad(courtId, fecha) {
 
   const reservas = await prisma.reservation.findMany({
     where: { courtId, fecha: aFechaDb(fecha), estado: 'CONFIRMADA' },
-    select: { horaInicio: true },
+    select: { inicioMin: true, finMin: true },
   });
-  const ocupadas = new Set(reservas.map((r) => r.horaInicio));
   const ahora = ahoraEnLima();
 
-  const bloques = BLOQUES_DEL_DIA.map(({ hora, almuerzo }) => {
+  const bloques = BLOQUES_DEL_DIA.map(({ inicio, almuerzo }) => {
+    const fin = inicio + PASO;
     let estado = 'LIBRE';
     if (almuerzo) estado = 'ALMUERZO';
-    else if (bloquePasado(fecha, hora, ahora)) estado = 'PASADA';
-    else if (ocupadas.has(hora)) estado = 'RESERVADA';
+    else if (yaPaso(fecha, fin, ahora)) estado = 'PASADA';
+    else if (reservas.some((r) => r.inicioMin < fin && r.finMin > inicio)) estado = 'RESERVADA';
 
-    return { inicio: aTextoHora(hora), fin: aTextoHora(hora + 1), estado };
+    return { inicio: aTextoHora(inicio), fin: aTextoHora(fin), estado };
   });
 
   return { cancha, fecha, bloques };

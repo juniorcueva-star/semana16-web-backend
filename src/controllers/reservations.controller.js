@@ -13,6 +13,6 @@ export async function cancelar(req, res) {
   res.json({ reserva: await servicio.cancelarReserva(req.datos.params.id) });
 }
 
-export async function devolverBalon(req, res) {
-  res.json({ reserva: await servicio.devolverBalon(req.datos.params.id) });
+export async function balon(req, res) {
+  res.json({ reserva: await servicio.marcarBalon(req.datos.params.id, req.datos.body) });
 }

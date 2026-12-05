@@ -15,16 +15,30 @@ export async function autenticar(req, res, next) {
     throw new AppError(401, 'Sesion invalida o expirada');
   }
 
+  req.usuario = await buscarUsuario(datos);
+  if (!req.usuario) throw new AppError(401, 'Sesion invalida o expirada');
+  next();
+}
+
+// Alumnos y personal están en tablas distintas: el rol del token dice dónde buscar.
+async function buscarUsuario({ sub, rol }) {
+  const id = Number(sub);
+  const select = { id: true, nombres: true, email: true };
+
+  if (rol === 'ALUMNO') {
+    const alumno = await prisma.student.findUnique({ where: { id }, select });
+    return alumno && { ...alumno, rol: 'ALUMNO' };
+  }
+
   // Se consulta la base para que un usuario desactivado pierda el acceso al instante.
   const usuario = await prisma.user.findUnique({
-    where: { id: Number(datos.sub) },
-    select: { id: true, nombres: true, email: true, rol: true, activo: true },
+    where: { id },
+    select: { ...select, rol: true, activo: true },
   });
-  if (!usuario?.activo) throw new AppError(401, 'Sesion invalida o expirada');
+  if (!usuario?.activo) return null;
 
   const { activo, ...publico } = usuario;
-  req.usuario = publico;
-  next();
+  return publico;
 }
 
 // Se usa despues de autenticar: permitir('ADMIN')
@@ -37,3 +51,4 @@ export const permitir =
 
 export const soloAdmin = [autenticar, permitir('ADMIN')];
 export const personal = [autenticar, permitir('ENCARGADO', 'ADMIN')];
+export const soloAlumno = [autenticar, permitir('ALUMNO')];

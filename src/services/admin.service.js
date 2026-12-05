@@ -1,7 +1,12 @@
-import { HORAS_VALIDAS } from '../config/horarios.js';
+import { BLOQUES_DEL_DIA } from '../config/horarios.js';
 import { prisma } from '../config/prisma.js';
 import { aFechaDb, aTextoHora, deFechaDb } from '../utils/fechas.js';
 import { aRespuesta, incluirDetalle } from './reservations.service.js';
+
+// Horas en punto en las que puede empezar una reserva.
+const HORAS = [
+  ...new Set(BLOQUES_DEL_DIA.filter((b) => !b.almuerzo).map((b) => b.inicio - (b.inicio % 60))),
+];
 
 // Filtro opcional por rango de fechas (ambos extremos incluidos).
 const enRango = ({ desde, hasta }) => ({
@@ -19,10 +24,10 @@ export async function estadisticas(rango) {
   const [estados, porCancha, porHora, porDia, balonesPendientes, canchas] = await Promise.all([
     agrupar(['estado'], filtro),
     agrupar(['courtId'], confirmadas),
-    agrupar(['horaInicio'], confirmadas),
+    agrupar(['inicioMin'], confirmadas),
     agrupar(['fecha'], confirmadas),
     prisma.reservation.count({
-      where: { ...filtro, balonPrestado: true, balonDevueltoEn: null },
+      where: { ...filtro, balonEntregadoEn: { not: null }, balonDevueltoEn: null },
     }),
     prisma.court.findMany({ orderBy: { id: 'asc' } }),
   ]);
@@ -42,9 +47,10 @@ export async function estadisticas(rango) {
       nombre: c.nombre,
       total: total(porCancha, 'courtId', c.id),
     })),
-    porHora: HORAS_VALIDAS.map((hora) => ({
+    // Una reserva que empieza y media cuenta dentro de su hora.
+    porHora: HORAS.map((hora) => ({
       hora: aTextoHora(hora),
-      total: total(porHora, 'horaInicio', hora),
+      total: total(porHora, 'inicioMin', hora) + total(porHora, 'inicioMin', hora + 30),
     })),
     porDia: porDia
       .map((g) => ({ fecha: deFechaDb(g.fecha), total: g._count._all }))
@@ -62,9 +68,13 @@ const COLUMNAS = [
   ['dni', (r) => r.alumno.dni],
   ['nombres', (r) => r.alumno.nombres],
   ['apellidos', (r) => r.alumno.apellidos],
-  ['balon_prestado', (r) => (r.balonPrestado ? 'SI' : 'NO')],
+  ['celular', (r) => r.alumno.celular ?? ''],
+  ['carrera', (r) => r.alumno.carrera ?? ''],
+  ['ciclo', (r) => r.alumno.ciclo ?? ''],
+  ['minutos', (r) => r.duracion],
+  ['balon_entregado_en', (r) => r.balonEntregadoEn?.toISOString() ?? ''],
   ['balon_devuelto_en', (r) => r.balonDevueltoEn?.toISOString() ?? ''],
-  ['registrada_por', (r) => r.registradaPor.nombres],
+  ['registrada_por', (r) => r.registradaPor],
   ['creada_en', (r) => r.createdAt.toISOString()],
 ];
 

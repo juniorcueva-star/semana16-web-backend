@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { celda, filasCsv } from '../src/services/admin.service.js';
-import { iniciarApi, prepararBase } from './helpers.js';
+import { alumnoNuevo, iniciarApi, prepararBase } from './helpers.js';
+import { prisma } from '../src/config/prisma.js';
 
 describe('estadísticas, CSV y logs', () => {
   let api;
@@ -16,19 +17,24 @@ describe('estadísticas, CSV y logs', () => {
     admin = await api.entrar('admin@example.com');
     encargado = await api.entrar('encargado@example.com');
 
-    const reservar = (dni, horaInicio, fecha, balonPrestado = false) =>
+    const reservar = (dni, inicio, fecha, ciclo) =>
       api.pedir('POST', '/api/reservations', {
         token: encargado,
         body: {
-          courtId: 1, fecha, horaInicio, dni, balonPrestado,
-          nombres: 'José', apellidos: 'Muñoz',
+          courtId: 1, fecha, inicio, duracion: 60, dni,
+          alumno: alumnoNuevo({ nombres: 'José', apellidos: 'Muñoz', ciclo }),
         },
       });
-    await reservar('87654321', 8, '2099-03-01', true);
-    await reservar('87654322', 9, '2099-03-02');
-    const tercera = await reservar('87654323', 10, '2099-03-02');
+    const primera = await reservar('87654321', '08:00', '2099-03-01', 1);
+    await reservar('87654322', '09:30', '2099-03-02', 2);
+    const tercera = await reservar('87654323', '10:30', '2099-03-02', 3);
     await api.pedir('PATCH', `/api/reservations/${tercera.body.reserva.id}/cancel`, {
       token: encargado,
+    });
+    // La primera tiene el balón entregado y sin devolver.
+    await prisma.reservation.update({
+      where: { id: primera.body.reserva.id },
+      data: { balonEntregadoEn: new Date() },
     });
   });
 
@@ -47,6 +53,7 @@ describe('estadísticas, CSV y logs', () => {
     assert.equal(body.porCancha[0].total, 2);
     assert.equal(body.porCancha[1].total, 0);
     assert.equal(body.porHora.length, 9);
+    assert.equal(body.porHora.find((h) => h.hora === '09:00').total, 1); // la de 09:30
     assert.deepEqual(body.porDia, [
       { fecha: '2099-03-01', total: 1 },
       { fecha: '2099-03-02', total: 1 },
@@ -68,7 +75,7 @@ describe('estadísticas, CSV y logs', () => {
     const lineas = res.texto.trim().split('\r\n');
     assert.equal(lineas.length, 4);
     assert.match(lineas[0], /"dni","nombres","apellidos"/);
-    assert.match(lineas[1], /"87654321","José","Muñoz","SI"/);
+    assert.match(lineas[1], /"87654321","José","Muñoz","987654321","Diseño y Desarrollo de Software","1","60"/);
   });
 
   test('el CSV recorre todos los lotes y neutraliza fórmulas', async () => {
@@ -85,6 +92,6 @@ describe('estadísticas, CSV y logs', () => {
 
     const log = await readFile(join(process.env.LOG_DIR, 'app.log'), 'utf8');
     assert.match(log, /INFO POST \/api\/reservations 201/);
-    assert.doesNotMatch(log, /8765432|ClaveDePrueba|José/);
+    assert.doesNotMatch(log, /8765432|98765|ClaveDePrueba|José/);
   });
 });
